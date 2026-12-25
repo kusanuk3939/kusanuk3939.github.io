@@ -1,0 +1,1637 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoC 技能成長判定ツール</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 30px 15px;
+  background: #171923;
+  color: #f7fafc;
+  font-family: sans-serif;
+}
+
+.container {
+  max-width: 700px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  font-size: 25px;
+}
+
+.panel {
+  background: #252a38;
+  border: 1px solid #3c4354;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 18px 0;
+}
+
+textarea {
+  width: 100%;
+  min-height: 160px;
+  padding: 12px;
+  background: #171923;
+  color: white;
+  border: 1px solid #50596d;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: #6658d3;
+  color: white;
+  width: 100%;
+}
+
+.secondary {
+  background: #3b4255;
+  color: white;
+  width: 100%;
+}
+
+.die {
+  text-align: center;
+  font-size: 75px;
+  font-weight: bold;
+  margin: 25px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolling {
+  animation: shake .06s infinite alternate;
+}
+
+@keyframes shake {
+  from {
+    transform: rotate(-10deg) scale(.95);
+  }
+  to {
+    transform: rotate(10deg) scale(1.05);
+  }
+}
+
+.center {
+  text-align: center;
+}
+
+.muted {
+  color: #a0aec0;
+  font-size: 13px;
+}
+
+.result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #454d60;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+
+.tag {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.critical {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.special {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.failure {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.fumble {
+  background: #1f2937;
+  color: white;
+}
+
+.progress {
+  height: 6px;
+  background: #444b5c;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  background: #8b7cf6;
+  width: 0%;
+  transition: width .3s;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stat {
+  padding: 12px;
+  background: #171923;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.growth-box {
+  margin-top: 20px;
+  padding: 15px;
+  background: #1b2030;
+  border: 1px solid #454d60;
+  border-radius: 10px;
+}
+
+.growth-number {
+  font-size: 45px;
+  font-weight: bold;
+  color: #4ade80;
+}
+
+#error {
+  color: #ff7777;
+  font-size: 13px;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid #454d60;
+  margin: 20px 0;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  background: #171923;
+  border: 1px solid #454d60;
+  border-radius: 8px;
+  margin: 10px 0;
+  cursor: pointer;
+}
+
+.option input {
+  width: 18px;
+  height: 18px;
+  accent-color: #8b7cf6;
+  cursor: pointer;
+}
+
+.option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.option-text strong {
+  font-size: 14px;
+}
+
+.option-text small {
+  color: #a0aec0;
+  font-size: 12px;
+}
+
+.status-message {
+  text-align: center;
+  color: #a0aec0;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media(max-width:450px) {
+  body {
+    padding: 15px 10px;
+  }
+
+  .panel {
+    padding: 15px;
+  }
+
+  .die {
+    font-size: 65px;
+  }
+
+  .result {
+    flex-wrap: wrap;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🎲 CoC 技能成長判定ツール</h1>
+
+
+
+<!-- キャラクターシート連携 -->
+<div class="panel" id="character-panel">
+  <h3>📖 キャラクターシート連携（クトゥルフ神話TRPG 6版）</h3>
+  <p class="muted">キャラクターシートのURLを記録し、サイトから出力したココフォリア駒JSONまたは対応データを読み込めます。読み込んだ技能値を成長前の基準値として比較します。</p>
+  <label for="character-url" style="display:block;font-weight:bold;margin:12px 0 6px">キャラクターシートURL</label>
+  <input id="character-url" type="url" placeholder="https://iachara.com/char/.../view" style="width:100%;padding:12px;background:#171923;color:white;border:1px solid #50596d;border-radius:8px;font-size:14px">
+  <p class="muted">URLの直接取得は各サイトのCORS制限によりできない場合があります。その場合は下のJSON/テキスト欄をご利用ください。</p>
+  <label for="character-data" style="display:block;font-weight:bold;margin:12px 0 6px">キャラクターデータ（ココフォリア駒出力JSONなど）</label>
+  <textarea id="character-data" placeholder="いあきゃら／Charaenoのココフォリア駒出力JSON、または対応するJSONデータを貼り付け"></textarea>
+  <input id="character-file" type="file" accept=".json,.txt,application/json,text/plain" style="margin:12px 0;color:#a0aec0">
+  <button id="load-character" class="secondary">キャラクター情報を読み込む</button>
+  <p id="character-message" class="status-message">未読み込み</p>
+  <div id="character-info" hidden class="growth-box">
+    <b id="character-name"></b>
+    <p id="character-san" class="muted"></p>
+    <p id="character-skill-count" class="muted"></p>
+  </div>
+</div>
+
+<!-- ================================= -->
+<!-- 技能入力・設定 -->
+<!-- ================================= -->
+
+<div class="panel" id="setup">
+
+  <h3>技能判定入力</h3>
+
+  <p class="muted">
+    1行につき1つの技能を入力してください。
+  </p>
+
+  <textarea id="input">CCB<=60 【目星】
+CCB<=70 【聞き耳】
+CCB<=45 【図書館】
+CCB<=80 【回避】
+CCB<=25 【心理学】</textarea>
+
+  <label for="ticket-count" style="display:block; margin-top:14px; font-weight:bold;">クリティカルチケット所持数</label>
+  <input id="ticket-count" type="number" min="0" step="1" value="0"
+    style="width:100%; margin-top:8px; padding:12px; background:#171923; color:white; border:1px solid #50596d; border-radius:8px; font-size:14px;">
+
+  <p class="muted">
+    入力例：CCB<=60 【目星】
+  </p>
+
+  <hr>
+
+  <h3>判定オプション</h3>
+
+  <label class="option">
+    <input type="checkbox" id="auto-skill">
+    <span class="option-text">
+      <strong>自動技能判定</strong>
+      <small>
+        技能判定終了後、次の技能判定を自動で開始します。
+      </small>
+    </span>
+  </label>
+
+  <label class="option">
+    <input type="checkbox" id="auto-growth">
+    <span class="option-text">
+      <strong>自動成長値判定</strong>
+      <small>
+        成長が発生した場合、自動で成長ダイスを振ります。
+      </small>
+    </span>
+  </label>
+
+  <p class="muted">
+    ※両方OFFの場合、技能判定・成長判定ともにボタン操作が必要です。
+  </p>
+
+  <p id="error"></p>
+
+  <button id="start" class="primary">
+    🎲 判定を開始する
+  </button>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- 判定画面 -->
+<!-- ================================= -->
+
+<div class="panel" id="play" hidden>
+
+  <h3>技能判定</h3>
+
+  <p id="count" class="muted"></p>
+
+  <div class="progress">
+    <div class="bar" id="bar"></div>
+  </div>
+
+  <div class="center">
+
+    <h2 id="name"></h2>
+
+    <p id="target" class="muted"></p>
+
+    <div id="die" class="die">🎲</div>
+
+    <h2 id="status">判定準備中</h2>
+
+    <p id="detail" class="muted"></p>
+
+  </div>
+
+
+  <!-- 成長判定画面 -->
+
+  <div id="growth" class="growth-box" hidden>
+
+    <hr>
+
+    <h3 class="center">🌱 技能成長判定</h3>
+
+    <p id="growth-rule" class="muted center"></p>
+
+    <div id="growth-dice" class="die">🎲</div>
+
+    <div class="center">
+
+      <p class="muted">今回の成長値</p>
+
+      <div id="growth-result" class="growth-number">
+        ＋0
+      </div>
+
+    </div>
+
+    <p id="growth-status" class="status-message"></p>
+
+    <button id="growth-button" class="primary" hidden>
+      🌱 成長ダイスを振る
+    </button>
+
+  </div>
+
+
+  <p id="flow-status" class="status-message"></p>
+
+  <button id="skill-button" class="primary" hidden>
+    次の技能判定へ
+  </button>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- クリティカルチケット処理 -->
+<div class="panel" id="ticket-panel" hidden>
+  <h3>🎟️ クリティカルチケット使用</h3>
+  <p id="ticket-count-status" class="muted"></p>
+  <p class="muted">チケット1枚につき、SAN値または任意の技能値を1D6上昇させます。対象を選び、ボタンを押してダイスを振ってください。</p>
+  <label for="ticket-target" style="display:block; margin:12px 0 6px; font-weight:bold;">上昇させる対象</label>
+  <select id="ticket-target" style="width:100%; padding:12px; background:#171923; color:white; border:1px solid #50596d; border-radius:8px; font-size:14px;">
+    <option value="SAN値">SAN値</option>
+    <option value="技能値">任意の技能値</option>
+  </select>
+  <div id="ticket-skill-wrap" hidden style="margin-top:12px;">
+    <label for="ticket-skill-name" style="display:block; margin-bottom:6px; font-weight:bold;">技能名</label>
+    <input id="ticket-skill-name" type="text" placeholder="例：目星" style="width:100%; padding:12px; background:#171923; color:white; border:1px solid #50596d; border-radius:8px; font-size:14px;">
+  </div>
+  <div class="center">
+    <div id="ticket-die" class="die">🎲</div>
+    <p id="ticket-result" class="growth-number">＋？</p>
+    <p id="ticket-status" class="status-message"></p>
+  </div>
+  <button id="ticket-roll-button" class="primary">🎟️ チケットを使用して1D6を振る</button>
+</div>
+
+<!-- 結果一覧 -->
+<!-- ================================= -->
+
+<div class="panel" id="summary" hidden>
+
+  <h3>📋 判定結果一覧</h3>
+
+  <p id="total" class="muted"></p>
+
+  <div id="results"></div>
+
+  <hr>
+  <h3>🎟️ クリティカルチケット使用結果</h3>
+  <div id="ticket-results" class="muted">使用なし</div>
+
+  <hr>
+
+  <div id="character-growth-summary" hidden>
+    <hr>
+    <h3>📈 キャラクター成長比較</h3>
+    <div id="character-growth-table"></div>
+  </div>
+
+  <h3>判定集計</h3>
+
+  <div id="stats" class="stats"></div>
+
+  <hr>
+
+  <h3>🌱 成長値合計</h3>
+
+  <div class="center">
+
+    <div id="growth-total" class="growth-number">
+      ＋0
+    </div>
+
+  </div>
+
+  <br>
+
+  <button id="copy" class="secondary">
+    結果をコピー
+  </button>
+
+  <button id="again" class="primary" style="margin-top:10px">
+    もう一度判定する
+  </button>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- ルール説明 -->
+<!-- ================================= -->
+
+<div class="panel">
+
+  <h3>判定ルール</h3>
+
+  <p>
+    <span class="tag critical">1～5</span>
+    クリティカル
+  </p>
+
+  <p>
+    <span class="tag fumble">96～100</span>
+    ファンブル
+  </p>
+
+  <p>
+    <span class="tag special">技能値÷5以下</span>
+    スペシャル
+  </p>
+
+  <p>
+    <span class="tag success">技能値以下</span>
+    成功
+  </p>
+
+  <p>
+    <span class="tag failure">技能値超過</span>
+    失敗
+  </p>
+
+  <hr>
+
+  <h3>成長ルール</h3>
+
+  <p>クリティカル：1D6</p>
+  <p>失敗：1D10</p>
+  <p>ファンブル：1D10＋1D6</p>
+
+  <p class="muted">
+    ※スペシャル・通常成功では成長ダイスを振りません。
+  </p>
+
+</div>
+
+</div>
+
+
+<script>
+
+// ====================================
+// 基本設定
+// ====================================
+
+const $ = id => document.getElementById(id);
+
+const sleep = ms =>
+  new Promise(resolve => setTimeout(resolve, ms));
+
+let entries = [];
+let results = [];
+let index = 0;
+
+let busy = false;
+
+// 現在の判定で成長が必要か
+let pendingGrowthDice = [];
+
+// クリティカルチケット
+let ticketCount = 0;
+let ticketResults = [];
+let ticketBusy = false;
+
+// 現在の判定が終了しているか
+let skillFinished = false;
+
+// 読み込んだキャラクターの基準データ
+let characterData = null; // {name, san, skills: Map}
+
+
+
+// ====================================
+// キャラクターシート読み込み・正規化
+// ====================================
+function normalizeKey(s) {
+  return String(s || '').replace(/[\s　]/g, '').replace(/[【】]/g, '').toLowerCase();
+}
+
+function collectCharacterFields(root) {
+  const foundSkills = new Map();
+  let foundSan = null;
+  let foundName = '';
+  const skillLike = /^(目星|聞き耳|図書館|回避|心理学|隠れる|忍び歩き|追跡|登攀|跳躍|水泳|応急手当|医学|鍵開け|機械修理|電気修理|製作.*|操縦.*|言いくるめ|信用|説得|値切り|母国語|ほかの言語.*|英語|コンピューター|クトゥルフ神話|こぶし|キック|組み付き|頭突き|拳銃|ライフル|ショットガン|サブマシンガン|マシンガン|精神分析|薬学|生物学|化学|地質学|考古学|人類学|歴史|法律|オカルト|博物学|天文学|物理学|芸術.*|写真術|運転.*|重機械操作|変装|ナビゲート|マーシャルアーツ|投擲|乗馬|剣|槍|弓|杖|火炎放射器)$/i;
+  const visited = new Set();
+  function walk(v, context='') {
+    if (!v || typeof v !== 'object' || visited.has(v)) return;
+    visited.add(v);
+    if (Array.isArray(v)) { v.forEach(x => walk(x, context)); return; }
+    for (const [k, val] of Object.entries(v)) {
+      const nk = normalizeKey(k);
+      if (typeof val === 'string' && /^(name|charactername|キャラクター名|探索者名)$/i.test(nk) && !foundName) foundName = val;
+      if (/^(san|san値|正気度)$/i.test(nk)) {
+        const n = Number(String(val).replace(/[^\d.-]/g,''));
+        if (Number.isFinite(n)) foundSan = n;
+      }
+      if (typeof val === 'number' || (typeof val === 'string' && /^\d+(?:\.\d+)?$/.test(val.trim()))) {
+        const n = Number(val);
+        if (/^(san|san値|正気度)$/i.test(nk)) foundSan = n;
+        if (skillLike.test(String(k).trim()) && n >= 0 && n <= 100) foundSkills.set(String(k).trim(), n);
+      }
+      if (val && typeof val === 'object') {
+        // ココフォリア形式の status/params は {name, value} の配列で格納される
+        if (Array.isArray(val)) {
+          for (const item of val) {
+            if (item && typeof item === 'object') {
+              const nm = item.name || item.label || item.key || item.項目;
+              const raw = item.value ?? item.current ?? item.val;
+              if (nm && raw !== undefined && /^\d+(?:\.\d+)?$/.test(String(raw))) {
+                const n = Number(raw);
+                if (/^(san|san値|正気度)$/i.test(normalizeKey(nm))) foundSan = n;
+                else if (skillLike.test(String(nm).trim()) && n >= 0 && n <= 100) foundSkills.set(String(nm).trim(), n);
+              }
+            }
+          }
+        }
+        walk(val, k);
+      }
+    }
+  }
+  walk(root);
+  // 代表的なSANの別名
+  if (foundSan === null && root && root.data && Array.isArray(root.data.status)) {
+    const x = root.data.status.find(x => /^(san|正気度)$/i.test(normalizeKey(x.name)));
+    if (x) foundSan = Number(x.value);
+  }
+  return {name: foundName || '名称未取得', san: foundSan, skills: foundSkills};
+}
+
+function parseCharacterPayload(raw) {
+  const text = raw.trim();
+  if (!text) throw new Error('キャラクターデータを貼り付けるか、JSONファイルを選択してください。');
+  try { return collectCharacterFields(JSON.parse(text)); } catch (e) {
+    if (e instanceof SyntaxError) throw new Error('JSONを解析できません。サイトからココフォリア駒出力JSONを取得して貼り付けてください。');
+    throw e;
+  }
+}
+
+function fetchCharacterSheetStorage(url) {
+  return new Promise((resolve, reject) => {
+    const match = url.match(/^https?:\/\/(?:www\.)?charasheet\.vampire-blood\.net\/(\d+)(?:\.html?)?(?:[?#].*)?$/i);
+    if (!match) { reject(new Error('このサイトのURLはブラウザから直接読み込めません。ココフォリア駒出力JSONを貼り付けるか、JSONファイルを選択してください。')); return; }
+    const callback = '__cocSheetCallback_' + Math.random().toString(36).slice(2);
+    const script = document.createElement('script');
+    const cleanup = () => { delete window[callback]; script.remove(); };
+    const timer = setTimeout(() => { cleanup(); reject(new Error('キャラクター保管所からデータを取得できませんでした。公開設定とURLを確認してください。')); }, 10000);
+    window[callback] = data => { clearTimeout(timer); cleanup(); resolve(data); };
+    script.onerror = () => { clearTimeout(timer); cleanup(); reject(new Error('キャラクター保管所のデータ取得に失敗しました。URLを確認してください。')); };
+    script.src = `https://charasheet.vampire-blood.net/${match[1]}.js?callback=${callback}`;
+    document.head.appendChild(script);
+  });
+}
+
+function displayCharacter(parsed) {
+    if (!parsed.skills.size && parsed.san === null) throw new Error('技能値・SAN値を認識できませんでした。ココフォリア駒出力JSONか、対応形式のデータか確認してください。');
+    characterData = parsed;
+    $('character-name').textContent = parsed.name;
+    $('character-san').textContent = parsed.san === null ? 'SAN値：データ内で見つかりません' : `SAN値（成長前）：${parsed.san}`;
+    $('character-skill-count').textContent = `読み込み技能数：${parsed.skills.size}件`;
+    $('character-info').hidden = false;
+    $('character-message').textContent = '読み込みました。判定入力欄の技能名と一致した技能を成長比較に使用します。';
+    // 既存の入力技能の成功値をキャラクターシートの値に同期
+    const lines = $('input').value.split(/\r?\n/);
+    $('input').value = lines.map(line => {
+      const m = line.match(/^(\s*CCB\s*<=\s*)(\d{1,3})(\s*(?:【([^】]+)】|(.+))\s*)$/i);
+      if (!m) return line;
+      const nm = (m[4] || m[5] || '').trim();
+      for (const [skillName, value] of parsed.skills) if (normalizeKey(skillName) === normalizeKey(nm)) return `${m[1]}${value}${m[3]}`;
+      return line;
+    }).join('\n');
+}
+
+async function loadCharacter() {
+  try {
+    const raw = $('character-data').value;
+    let parsed;
+    if (raw.trim()) {
+      parsed = parseCharacterPayload(raw);
+    } else {
+      const url = $('character-url').value.trim();
+      if (!url) throw new Error('キャラクターシートURLを入力するか、JSONデータを貼り付けてください。');
+      parsed = collectCharacterFields(await fetchCharacterSheetStorage(url));
+    }
+    displayCharacter(parsed);
+  } catch (e) {
+    $('character-message').textContent = e.message;
+    characterData = null;
+  }
+}
+
+$('character-file').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  $('character-data').value = await file.text();
+  $('character-message').textContent = `${file.name} を読み込みました。内容を確認して「キャラクター情報を読み込む」を押してください。`;
+});
+$('load-character').addEventListener('click', loadCharacter);
+
+// ====================================
+// オプション取得
+// ====================================
+
+function isAutoSkill() {
+  return $("auto-skill").checked;
+}
+
+function isAutoGrowth() {
+  return $("auto-growth").checked;
+}
+
+
+// ====================================
+// 入力解析
+// ====================================
+
+function parseInput() {
+
+  const lines = $("input").value.split(/\r?\n/);
+
+  const out = [];
+  const errors = [];
+
+  lines.forEach((line, i) => {
+
+    const s = line.trim();
+
+    if (!s) return;
+
+    const m = s.match(
+      /^CCB\s*<=\s*(\d{1,3})\s*(?:【([^】]+)】|(.+))$/i
+    );
+
+    if (!m) {
+
+      errors.push(
+        `${i + 1}行目：入力形式が不正です。`
+      );
+
+      return;
+    }
+
+    const skill = Number(m[1]);
+    const name = (m[2] || m[3] || "").trim();
+
+    if (
+      skill < 1 ||
+      skill > 100 ||
+      !name
+    ) {
+
+      errors.push(
+        `${i + 1}行目：技能値または技能名が不正です。`
+      );
+
+      return;
+    }
+
+    out.push({
+      skill,
+      name
+    });
+
+  });
+
+  return {
+    out,
+    errors
+  };
+
+}
+
+
+// ====================================
+// 技能判定結果
+// ====================================
+
+function classify(roll, skill) {
+
+  if (roll <= 5) {
+    return ["クリティカル", "critical"];
+  }
+
+  if (roll >= 96) {
+    return ["ファンブル", "fumble"];
+  }
+
+  if (roll <= skill / 5) {
+    return ["スペシャル", "special"];
+  }
+
+  if (roll <= skill) {
+    return ["成功", "success"];
+  }
+
+  return ["失敗", "failure"];
+
+}
+
+
+// ====================================
+// 成長ダイスの決定
+// ====================================
+
+function getGrowthDice(cls) {
+
+  if (cls === "critical") {
+    return [6];
+  }
+
+  if (cls === "failure") {
+    return [10];
+  }
+
+  if (cls === "fumble") {
+    return [10, 6];
+  }
+
+  return [];
+
+}
+
+
+// ====================================
+// 成長判定処理
+// ====================================
+
+async function rollGrowth() {
+
+  if (busy || pendingGrowthDice.length === 0) {
+    return;
+  }
+
+  busy = true;
+
+  $("growth-button").disabled = true;
+
+  $("growth-status").textContent =
+    "成長ダイスロール中...";
+
+  $("growth-dice").classList.add("rolling");
+
+  const rolls = [];
+
+  // 成長ダイスを順番に振る
+
+  for (const sides of pendingGrowthDice) {
+
+    for (let i = 0; i < 8; i++) {
+
+      $("growth-dice").textContent =
+        Math.floor(Math.random() * sides) + 1;
+
+      await sleep(40);
+
+    }
+
+    const result =
+      Math.floor(Math.random() * sides) + 1;
+
+    rolls.push(result);
+
+    $("growth-dice").textContent =
+      rolls.join(" + ");
+
+    await sleep(200);
+
+  }
+
+  $("growth-dice").classList.remove("rolling");
+
+  const total =
+    rolls.reduce((a, b) => a + b, 0);
+
+  $("growth-result").textContent =
+    `＋${total}`;
+
+  $("growth-status").textContent =
+    "成長判定完了！";
+
+  // 結果を保存
+
+  const currentResult = results[results.length - 1];
+
+  currentResult.growth = {
+    rolls,
+    total,
+    dice: [...pendingGrowthDice]
+  };
+
+  pendingGrowthDice = [];
+
+  busy = false;
+
+  // 次の処理へ
+  await afterGrowth();
+
+}
+
+
+// ====================================
+// 成長判定終了後の処理
+// ====================================
+
+async function afterGrowth() {
+
+  $("growth-button").hidden = true;
+
+  if (index >= entries.length - 1) {
+
+    $("flow-status").textContent =
+      "すべての技能判定が終了しました。";
+
+    finish();
+
+    return;
+  }
+
+  if (isAutoSkill()) {
+
+    $("flow-status").textContent =
+      "次の技能判定を自動で開始します...";
+
+    await sleep(400);
+
+    index++;
+
+    await runRoll();
+
+  } else {
+
+    $("flow-status").textContent =
+      "次の技能判定を行う場合はボタンを押してください。";
+
+    $("skill-button").textContent =
+      "次の技能判定へ";
+
+    $("skill-button").hidden = false;
+
+  }
+
+}
+
+
+// ====================================
+// 技能判定開始
+// ====================================
+
+async function start() {
+
+  if (busy) return;
+
+  const {
+    out,
+    errors
+  } = parseInput();
+
+  $("error").textContent =
+    errors.join(" ");
+
+  if (errors.length) return;
+
+  if (!out.length) {
+
+    $("error").textContent =
+      "技能判定を1つ以上入力してください。";
+
+    return;
+  }
+
+  const enteredTickets = Number($("ticket-count").value);
+  if (!Number.isInteger(enteredTickets) || enteredTickets < 0) {
+    $("error").textContent = "クリティカルチケット所持数は0以上の整数で入力してください。";
+    return;
+  }
+
+  ticketCount = enteredTickets;
+  ticketResults = [];
+  ticketBusy = false;
+  $("ticket-panel").hidden = true;
+  $("ticket-roll-button").hidden = false;
+  $("ticket-roll-button").disabled = false;
+  $("ticket-target").value = "SAN値";
+  $("ticket-skill-name").value = "";
+  updateTicketTarget();
+
+  entries = out;
+
+  results = [];
+
+  index = 0;
+
+  pendingGrowthDice = [];
+
+  $("setup").hidden = true;
+
+  $("play").hidden = false;
+
+  $("summary").hidden = true;
+
+  $("skill-button").hidden = true;
+
+  await runRoll();
+
+}
+
+
+// ====================================
+// 技能判定処理
+// ====================================
+
+async function runRoll() {
+
+  if (index >= entries.length) {
+
+    finish();
+
+    return;
+  }
+
+  const e = entries[index];
+
+  busy = true;
+
+  skillFinished = false;
+
+  $("skill-button").hidden = true;
+
+  $("growth").hidden = true;
+
+  $("growth-button").hidden = true;
+
+  $("growth-dice").textContent = "🎲";
+
+  $("growth-result").textContent = "";
+
+  $("growth-status").textContent = "";
+
+  $("name").textContent = e.name;
+
+  $("target").textContent =
+    `成功値：${e.skill}`;
+
+  $("count").textContent =
+    `${index + 1} / ${entries.length}`;
+
+  $("bar").style.width =
+    `${index / entries.length * 100}%`;
+
+  $("die").textContent = "🎲";
+
+  $("die").classList.add("rolling");
+
+  $("status").textContent =
+    "ダイスロール中...";
+
+  $("status").style.color = "white";
+
+  $("detail").textContent = "";
+
+  $("flow-status").textContent = "";
+
+
+  // 技能判定ダイス演出
+
+  for (let i = 0; i < 12; i++) {
+
+    $("die").textContent =
+      Math.floor(Math.random() * 100) + 1;
+
+    await sleep(42.5);
+
+  }
+
+
+  // 最終出目
+
+  const roll =
+    Math.floor(Math.random() * 100) + 1;
+
+  const [
+    label,
+    cls
+  ] = classify(roll, e.skill);
+
+  $("die").classList.remove("rolling");
+
+  $("die").textContent = roll;
+
+  $("status").textContent = label;
+
+
+  const colors = {
+
+    critical: "#eab308",
+
+    special: "#a78bfa",
+
+    success: "#4ade80",
+
+    failure: "#f87171",
+
+    fumble: "#94a3b8"
+
+  };
+
+  $("status").style.color = colors[cls];
+
+  $("detail").textContent =
+    `${roll} / 100 ｜ 成功値 ${e.skill}`;
+
+
+  // 成長ダイス決定
+
+  pendingGrowthDice = getGrowthDice(cls);
+
+  // 結果を仮保存
+  // 成長判定終了時に成長値を追加する
+
+  results.push({
+
+    ...e,
+
+    roll,
+
+    label,
+
+    cls,
+
+    growth: null
+
+  });
+
+  skillFinished = true;
+
+  busy = false;
+
+
+  // 成長対象の場合
+
+  if (pendingGrowthDice.length > 0) {
+
+    $("growth").hidden = false;
+
+    $("growth-rule").textContent =
+      pendingGrowthDice.map(d => `1D${d}`).join(" + ");
+
+    $("growth-dice").textContent = "🎲";
+
+    $("growth-result").textContent = "未判定";
+
+    $("growth-button").hidden = false;
+
+    $("growth-button").disabled = false;
+
+    $("growth-status").textContent =
+      "成長判定を行ってください。";
+
+    if (isAutoGrowth()) {
+
+      $("growth-status").textContent =
+        "成長判定を自動で開始します...";
+
+      await sleep(300);
+
+      await rollGrowth();
+
+    } else {
+
+      $("flow-status").textContent =
+        "成長ダイスを振るボタンを押してください。";
+
+    }
+
+    return;
+
+  }
+
+
+  // 成長対象でない場合
+
+  $("growth").hidden = false;
+
+  $("growth-rule").textContent =
+    "今回の判定では成長しません。";
+
+  $("growth-dice").textContent = "―";
+
+  $("growth-result").textContent =
+    "成長なし";
+
+  $("growth-status").textContent = "";
+
+
+  await afterGrowth();
+
+}
+
+
+// ====================================
+// 結果一覧表示
+// ====================================
+
+function showResult(r) {
+
+  const el = document.createElement("div");
+
+  el.className = "result";
+
+  const left = document.createElement("div");
+
+  const name = document.createElement("b");
+
+  name.textContent = r.name;
+
+  const info = document.createElement("div");
+
+  info.className = "muted";
+
+  info.textContent =
+    `成功値 ${r.skill} / 出目 ${r.roll}` +
+    (
+      r.growth
+        ? ` / 成長値 ＋${r.growth.total}`
+        : " / 成長なし"
+    );
+
+  left.append(name, info);
+
+  const right = document.createElement("div");
+
+  right.style.display = "flex";
+
+  right.style.alignItems = "center";
+
+  right.style.gap = "8px";
+
+  const die = document.createElement("b");
+
+  die.style.fontSize = "20px";
+
+  die.textContent = r.roll;
+
+  const tag = document.createElement("span");
+
+  tag.className = `tag ${r.cls}`;
+
+  tag.textContent = r.label;
+
+  right.append(die, tag);
+
+  el.append(left, right);
+
+  return el;
+
+}
+
+
+function updateTicketTarget() {
+  $("ticket-skill-wrap").hidden = $("ticket-target").value !== "技能値";
+}
+
+async function rollTicket() {
+  if (ticketBusy || ticketResults.length >= ticketCount) return;
+
+  const targetType = $("ticket-target").value;
+  const skillName = $("ticket-skill-name").value.trim();
+
+  if (targetType === "技能値" && !skillName) {
+    $("ticket-status").textContent = "上昇させる技能名を入力してください。";
+    return;
+  }
+
+  ticketBusy = true;
+  $("ticket-roll-button").disabled = true;
+  $("ticket-status").textContent = "1D6ロール中...";
+  $("ticket-die").classList.add("rolling");
+
+  for (let i = 0; i < 8; i++) {
+    $("ticket-die").textContent = Math.floor(Math.random() * 6) + 1;
+    await sleep(40);
+  }
+
+  const amount = Math.floor(Math.random() * 6) + 1;
+  $("ticket-die").classList.remove("rolling");
+  $("ticket-die").textContent = amount;
+  $("ticket-result").textContent = `＋${amount}`;
+
+  ticketResults.push({
+    target: targetType === "SAN値" ? "SAN値" : skillName,
+    amount
+  });
+
+  $("ticket-count-status").textContent = `使用済み：${ticketResults.length} / ${ticketCount}枚`;
+  $("ticket-status").textContent = `${targetType === "SAN値" ? "SAN値" : skillName} ＋${amount}`;
+
+  ticketBusy = false;
+
+  if (ticketResults.length >= ticketCount) {
+    $("ticket-status").textContent = "すべてのチケットを使用しました。";
+    $("ticket-roll-button").hidden = true;
+    await sleep(200);
+    $("ticket-panel").hidden = true;
+    finish();
+  } else {
+    $("ticket-roll-button").disabled = false;
+    $("ticket-status").textContent += "。次のチケットを使用できます。";
+  }
+}
+
+
+// ====================================
+// 全判定終了
+// ====================================
+
+function finish() {
+
+  if (ticketCount > 0 && ticketResults.length < ticketCount) {
+    $("play").hidden = true;
+    $("summary").hidden = true;
+    $("ticket-panel").hidden = false;
+    $("ticket-count-status").textContent = `使用済み：${ticketResults.length} / ${ticketCount}枚`;
+    $("ticket-die").textContent = "🎲";
+    $("ticket-result").textContent = "＋？";
+    $("ticket-status").textContent = "使用する対象を選んでください。";
+    $("ticket-roll-button").hidden = false;
+    $("ticket-roll-button").disabled = false;
+    return;
+  }
+
+  $("ticket-panel").hidden = true;
+  $("bar").style.width = "100%";
+
+  $("summary").hidden = false;
+
+  $("play").hidden = true;
+
+  $("total").textContent =
+    `全${results.length}件`;
+
+  $("results").replaceChildren(
+    ...results.map(showResult)
+  );
+
+  if (ticketResults.length) {
+    $("ticket-results").replaceChildren(...ticketResults.map((r, i) => {
+      const div = document.createElement("div");
+      div.className = "result";
+      div.textContent = `チケット${i + 1}枚目：${r.target} ＋${r.amount}`;
+      return div;
+    }));
+  } else {
+    $("ticket-results").textContent = "使用なし";
+  }
+
+
+  // キャラクターシートとの成長比較
+  if (characterData) {
+    const skillGrowth = new Map();
+    results.forEach(r => { const key = normalizeKey(r.name); skillGrowth.set(key, (skillGrowth.get(key) || 0) + (r.growth ? r.growth.total : 0)); });
+    ticketResults.forEach(r => {
+      if (r.target !== 'SAN値') { const key = normalizeKey(r.target); skillGrowth.set(key, (skillGrowth.get(key) || 0) + r.amount); }
+    });
+    const rows = [];
+    const knownKeys = new Set();
+    for (const [skillName, base] of characterData.skills) {
+      const key = normalizeKey(skillName); knownKeys.add(key);
+      const amount = skillGrowth.get(key) || 0;
+      if (amount > 0 || results.some(r => normalizeKey(r.name) === key)) {
+        rows.push({name: skillName, base, amount, after: base + amount});
+      }
+    }
+    // シート内に技能名がなくてもチケット対象は比較表へ表示
+    for (const [skillName, amount] of skillGrowth) {
+      if (!knownKeys.has(skillName)) rows.push({name: skillName, base: null, amount, after: null});
+    }
+    const table = document.createElement('table');
+    table.style.width = '100%'; table.style.borderCollapse = 'collapse'; table.style.fontSize = '13px';
+    table.innerHTML = '<thead><tr><th style="text-align:left;padding:8px;border-bottom:1px solid #50596d">技能</th><th style="padding:8px;border-bottom:1px solid #50596d">成長前</th><th style="padding:8px;border-bottom:1px solid #50596d">成長</th><th style="padding:8px;border-bottom:1px solid #50596d">成長後</th></tr></thead>';
+    const tbody = document.createElement('tbody');
+    rows.forEach(r => { const tr = document.createElement('tr'); [r.name, r.base === null ? '未登録' : r.base, `＋${r.amount}`, r.after === null ? '—' : r.after].forEach((v,i) => { const td=document.createElement('td'); td.textContent=v; td.style.padding='8px'; td.style.textAlign=i===0?'left':'center'; td.style.borderBottom='1px solid #3c4354'; tr.append(td); }); tbody.append(tr); });
+    table.append(tbody);
+    const sanGrowth = ticketResults.filter(r => r.target === 'SAN値').reduce((a,r)=>a+r.amount,0);
+    const content = document.createDocumentFragment();
+    if (characterData.san !== null) {
+      const san = document.createElement('p'); san.className='result'; san.textContent=`SAN値：${characterData.san} ＋${sanGrowth} → ${characterData.san + sanGrowth}`; content.append(san);
+    }
+    content.append(table);
+    $('character-growth-table').replaceChildren(content);
+    $('character-growth-summary').hidden = false;
+  } else {
+    $('character-growth-summary').hidden = true;
+  }
+
+  // 判定回数集計
+
+  const counts = {
+
+    critical: 0,
+
+    special: 0,
+
+    success: 0,
+
+    failure: 0,
+
+    fumble: 0
+
+  };
+
+  results.forEach(r => {
+
+    counts[r.cls]++;
+
+  });
+
+
+  const names = {
+
+    critical: "クリティカル",
+
+    special: "スペシャル",
+
+    success: "成功",
+
+    failure: "失敗",
+
+    fumble: "ファンブル"
+
+  };
+
+
+  $("stats").replaceChildren();
+
+
+  Object.entries(counts).forEach(
+    ([key, value]) => {
+
+      const div = document.createElement("div");
+
+      div.className = "stat";
+
+      const name = document.createElement("span");
+
+      name.textContent = names[key];
+
+      const count = document.createElement("b");
+
+      count.textContent = `${value}件`;
+
+      div.append(name, count);
+
+      $("stats").append(div);
+
+    }
+  );
+
+
+  // 成長値合計
+
+  const totalGrowth = results.reduce(
+    (sum, r) =>
+      sum + (r.growth ? r.growth.total : 0),
+    0
+  );
+
+  $("growth-total").textContent =
+    `＋${totalGrowth}`;
+
+}
+
+
+// クリティカルチケット操作
+$("ticket-target").addEventListener("change", updateTicketTarget);
+$("ticket-roll-button").addEventListener("click", rollTicket);
+
+
+// ====================================
+// 成長判定ボタン
+// ====================================
+
+$("growth-button").addEventListener(
+  "click",
+  rollGrowth
+);
+
+
+// ====================================
+// 次の技能判定ボタン
+// ====================================
+
+$("skill-button").addEventListener(
+  "click",
+  async () => {
+
+    if (busy || !skillFinished) return;
+
+    if (index < entries.length - 1) {
+
+      index++;
+
+      await runRoll();
+
+    }
+
+  }
+);
+
+
+// ====================================
+// 開始ボタン
+// ====================================
+
+$("start").addEventListener(
+  "click",
+  start
+);
+
+
+// ====================================
+// 再判定
+// ====================================
+
+$("again").addEventListener(
+  "click",
+  () => {
+
+    $("summary").hidden = true;
+
+    $("setup").hidden = false;
+
+    $("play").hidden = true;
+
+    $("error").textContent = "";
+
+    $("bar").style.width = "0%";
+
+    $("growth-total").textContent = "＋0";
+
+    $("skill-button").hidden = true;
+
+    $("growth-button").hidden = true;
+
+    results = [];
+
+    entries = [];
+
+    index = 0;
+
+    pendingGrowthDice = [];
+
+    ticketCount = 0;
+    ticketResults = [];
+    ticketBusy = false;
+    $("ticket-panel").hidden = true;
+    $("ticket-count").value = "0";
+
+    busy = false;
+
+  }
+);
+
+
+// ====================================
+// 結果コピー
+// ====================================
+
+$("copy").addEventListener(
+  "click",
+  async () => {
+
+    const text = results.map(r => {
+
+      const growthText = r.growth
+
+        ? `成長ダイス：${r.growth.rolls.join(" + ")} = ＋${r.growth.total}`
+
+        : "成長なし";
+
+      return (
+        `${r.name}：CCB<=${r.skill}` +
+        ` → ${r.roll} → ${r.label}` +
+        ` / ${growthText}`
+      );
+
+    }).join("\n");
+
+    const ticketText = ticketResults.length
+      ? "\n\nクリティカルチケット：\n" +
+        ticketResults.map((r, i) => `チケット${i + 1}枚目：${r.target} ＋${r.amount}`).join("\n")
+      : "";
+    const fullText = text + ticketText;
+
+    try {
+
+      await navigator.clipboard.writeText(fullText);
+
+      $("copy").textContent =
+        "コピーしました！";
+
+    } catch (e) {
+
+      $("copy").textContent =
+        "コピーできませんでした";
+
+    }
+
+
+    setTimeout(() => {
+
+      $("copy").textContent =
+        "結果をコピー";
+
+    }, 1800);
+
+  }
+);
+
+</script>
+
+</body>
+</html>
